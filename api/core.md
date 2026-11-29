@@ -18,35 +18,22 @@ Plugins are discovered automatically from `node_modules`, or you can list them e
 
 ## Usage
 
-The main entry point is the `VersuRunner` class. It runs the complete pipeline: configuration loading, adapter resolution, module discovery, commit analysis, version bumping, changelog/release notes generation and git operations.
+The main entry point is the `Versu` class. It runs the complete pipeline: configuration loading, adapter resolution, module discovery, commit analysis, version bumping, changelog/release notes generation and git operations.
 
 ```typescript
-import { VersuRunner, initLogger } from "@versu/core";
+import { Versu, initLogger } from "@versu/core";
 
 // Core logs nothing by default - provide a Logger to see output (optional)
 initLogger(myLogger);
 
-const runner = new VersuRunner({
-  repoRoot: "/path/to/repository",
-  prereleaseMode: false,
-  prereleaseId: "alpha",
-  bumpUnchanged: false,
-  addBuildMetadata: false,
-  timestampVersions: false,
-  appendSnapshot: false,
-  createTags: true,
-  generateChangelog: true,
-  generateReleaseNotes: true,
-  pushChanges: false,
-  dryRun: true,
-  sequentialTagPush: false,
-  commitReleaseNotes: false,
-  stripModulePrefix: false,
-  tagVersionPrefix: "",
-  // adapter: "node", // Optional - auto-detected
-});
+const versu = new Versu({ repoRoot: "/path/to/repository" });
 
-const result = await runner.run();
+// Every option is optional; these are just examples
+const result = await versu.release({
+  dryRun: true,
+  tagVersionPrefix: "v",
+  // adapter: "node", // auto-detected
+});
 
 if (result.bumped) {
   for (const module of result.changedModules) {
@@ -57,15 +44,17 @@ if (result.bumped) {
 }
 ```
 
-See [Services](/api/services#versurunner) for the full description of every option and of the returned `RunnerResult`.
+To run your own steps between writing the versions and committing them, use `prepare()` and `finalize()` instead; see [Two-Stage Release](/guide/advanced/two-stage-release).
+
+See [Services](/api/services#versu) for every option, its default, and the returned `ReleaseResult`.
 
 ::: warning
-Unless `dryRun` is enabled, the runner requires a clean git working directory.
+Unless `dryRun` is enabled, Versu requires a clean git working directory.
 :::
 
 ## Package Contents
 
-Besides `VersuRunner`, the package exports:
+Besides `Versu`, the package exports:
 
 - **[Services](/api/services)** - The pipeline services and the adapter extension-point interfaces (`AdapterIdentifier`, `ModuleDetector`, `VersionUpdateStrategy`, `ModuleSystemFactory`) plus the `pluginManager`.
 - **[Types](/api/types)** - `Version`, `Module`, `ProjectInformation`, `VersuConfig`, `PluginContract` and friends.

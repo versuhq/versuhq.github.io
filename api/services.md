@@ -1,51 +1,95 @@
 # Services
 
-The `@versu/core` package exposes a set of services and interfaces that power the versioning pipeline. The main entry point is the [`VersuRunner`](#versurunner) class, which orchestrates the whole process. The remaining interfaces are the extension points implemented by adapter plugins.
+The `@versu/core` package exposes a set of services and interfaces that power the versioning pipeline. The main entry point is the [`Versu`](#versu) class, which orchestrates the whole process. The remaining interfaces are the extension points implemented by adapter plugins.
 
-## VersuRunner
+## Versu
 
-Orchestrates a complete versioning cycle: loads configuration, resolves the adapter, discovers modules, analyzes commits, calculates and applies version bumps, generates changelogs and release notes, and commits, tags and pushes the results.
+Runs releases for one repository: loads configuration, resolves the adapter, discovers modules, analyzes commits, calculates and applies version bumps, generates changelogs and release notes, and commits, tags and pushes the results.
 
 ```typescript
-import { VersuRunner } from "@versu/core";
+import { Versu } from "@versu/core";
 
-const runner = new VersuRunner(options);
-const result = await runner.run();
+const versu = new Versu({ repoRoot: "." });
+
+// One shot
+const result = await versu.release({ tagVersionPrefix: "v" });
+
+// Two stages, with your own steps in between
+const prepared = await versu.prepare({ tagVersionPrefix: "v" });
+await regenerateSources(prepared.changedModules);
+await prepared.finalize({ pushChanges: true });
+
+// Second stage in another process
+const resumed = await versu.resume();
+await resumed.finalize();
 ```
 
-### RunnerOptions
+The constructor takes only what every stage shares, `{ repoRoot }`. Each method takes the options that stage uses, so you can't pass a git option to `prepare()` or a naming option to `finalize()`. Every option is optional; the defaults are exported as `DEFAULT_PREPARE_OPTIONS` and `DEFAULT_FINALIZE_OPTIONS`. Each call is an independent release, so one `Versu` can run several in a row.
 
-| Option | Type | Description |
-| ------ | ---- | ----------- |
-| `repoRoot` | `string` | Path to the repository root (resolved to an absolute path). |
-| `prereleaseMode` | `boolean` | Generate pre-release versions instead of final versions. |
-| `prereleaseId` | `string` | Pre-release identifier (e.g., `alpha`, `beta`, `rc`). |
-| `bumpUnchanged` | `boolean` | In pre-release mode, bump modules even when no changes are detected. |
-| `addBuildMetadata` | `boolean` | Add build metadata with the short commit SHA to all versions. |
-| `timestampVersions` | `boolean` | Use timestamp-based pre-release identifiers (requires `prereleaseMode`). |
-| `appendSnapshot` | `boolean` | Add a `-SNAPSHOT` suffix to all versions, if supported by the adapter. |
-| `createTags` | `boolean` | Create git tags for new versions. |
-| `generateChangelog` | `boolean` | Generate or update changelog files for changed modules. |
-| `generateReleaseNotes` | `boolean` | Generate release notes summarizing all changes. |
-| `pushChanges` | `boolean` | Commit and push version changes and changelogs to the remote. |
-| `dryRun` | `boolean` | Run without writing or pushing any changes. |
-| `sequentialTagPush` | `boolean` | Push tags one by one instead of all at once. |
-| `commitReleaseNotes` | `boolean` | Include release notes in the commit when pushing changes. |
-| `stripModulePrefix` | `boolean` | Strip the module name from tags when the project has a single module. |
-| `tagVersionPrefix` | `string` | Prefix to add to tag versions (e.g., `v`). |
-| `adapter` | `string?` | Adapter to use (e.g., `gradle`). Auto-detected if not provided. |
-| `changelogFilename` | `string?` | Filename for generated changelogs (default: `CHANGELOG.md`). |
-| `releaseNotesFilename` | `string?` | Filename for generated release notes (default: `RELEASE.md`). |
-| `fromRef` | `string?` | Git reference to compare from (e.g., a previous tag or commit SHA). |
-| `provider` | `string?` | Version control provider (e.g., `github`, `gitlab`). Auto-detected if not provided. |
+| Method | Options | Returns |
+| ------ | ------- | ------- |
+| `release(options?)` | [`ReleaseOptions`](#releaseoptions) | `Promise<ReleaseResult>` |
+| `prepare(options?)` | [`PrepareOptions`](#prepareoptions) | `Promise<PreparedRelease>` |
+| `resume(options?)` | [`ResumeOptions`](#resumeoptions) | `Promise<PreparedRelease>` |
 
 ::: warning
-Unless `dryRun` is enabled, the runner requires a clean git working directory and throws an error otherwise.
+Unless `dryRun` is enabled, `release()` and `prepare()` require a clean git working directory and throw an error otherwise.
+
+If the release commit can't be created or pushed, finalizing throws before creating any tags, so tags never point at the wrong commit or at a commit the remote doesn't have.
 :::
 
-### RunnerResult
+### PrepareOptions
 
-`run()` resolves to a `RunnerResult`:
+Used by `prepare()`. They decide what gets written, so prepare saves the naming ones in the release state for finalize to reuse.
+
+| Option | Type | Default | Description |
+| ------ | ---- | ------- | ----------- |
+| `dryRun` | `boolean` | `false` | Compute everything but write no files and save no state. |
+| `stateFile` | `string` | `<git dir>/versu/release-state.json` | Where to save the release state, resolved against `repoRoot`. |
+| `adapter` | `string` | auto-detected | Adapter to use (e.g., `gradle`). |
+| `fromRef` | `string` | each module's last tag | Git reference to analyze commits from. |
+| `provider` | `string` | auto-detected | Version control provider for changelog links (e.g., `github`). |
+| `prereleaseMode` | `boolean` | `false` | Generate pre-release versions. |
+| `prereleaseId` | `string` | `"alpha"` | Pre-release identifier (e.g., `alpha`, `beta`, `rc`). |
+| `bumpUnchanged` | `boolean` | `false` | In pre-release mode, bump modules without changes too. |
+| `addBuildMetadata` | `boolean` | `false` | Add build metadata with the short commit SHA. |
+| `timestampVersions` | `boolean` | `false` | Use timestamp-based pre-release identifiers. |
+| `appendSnapshot` | `boolean` | `false` | Add a `-SNAPSHOT` suffix, if the adapter supports it. |
+| `generateChangelog` | `boolean` | `true` | Generate or update changelogs. |
+| `changelogFilename` | `string` | `"CHANGELOG.md"` | Changelog filename. |
+| `generateReleaseNotes` | `boolean` | `true` | Generate release notes. |
+| `releaseNotesFilename` | `string` | `"RELEASE.md"` | Release notes filename. |
+| `tagVersionPrefix` | `string` | `""` | Prefix for tag versions (e.g., `v`). |
+| `stripModulePrefix` | `boolean` | `false` | Leave the module name out of tags (single-module projects). |
+
+### ResumeOptions
+
+Used by `resume()`, which only reads the state file. Everything else comes from the state.
+
+| Option | Type | Default | Description |
+| ------ | ---- | ------- | ----------- |
+| `stateFile` | `string` | `<git dir>/versu/release-state.json` | Where prepare saved the release state. |
+| `dryRun` | `boolean` | `false` | With no saved state, warn and return an empty release instead of throwing. |
+
+### FinalizeOptions
+
+Used by `PreparedRelease.finalize()`. Only git behaviour; naming always comes from the prepared release.
+
+| Option | Type | Default | Description |
+| ------ | ---- | ------- | ----------- |
+| `dryRun` | `boolean` | the prepared release's | Run the checks and log what would be committed and tagged, without changing anything. A release prepared in dry-run can only be finalized in dry-run. |
+| `pushChanges` | `boolean` | `true` | Commit and push the release. Without it, no tags are created either. |
+| `createTags` | `boolean` | `true` | Create and push tags. |
+| `sequentialTagPush` | `boolean` | `false` | Push tags one by one instead of all at once. |
+| `commitReleaseNotes` | `boolean` | `false` | Include release notes in the release commit. |
+
+### ReleaseOptions
+
+Used by `release()`: all `PrepareOptions` except `stateFile` (a one-shot release keeps the state in memory), plus all `FinalizeOptions`. `dryRun` applies to both stages.
+
+### ReleaseResult
+
+`release()` and `PreparedRelease.finalize()` resolve to a `ReleaseResult`:
 
 | Property | Type | Description |
 | -------- | ---- | ----------- |
@@ -57,6 +101,32 @@ Unless `dryRun` is enabled, the runner requires a clean git working directory an
 | `releaseNotesPaths` | `ChangesRendererResult[]` | Paths of the generated release notes files. |
 
 See the [Core Package](/api/core) page for a complete usage example.
+
+### PreparedRelease
+
+A release moves through two states: prepared, then finalized. `release()` goes through both in one call; `prepare()` and `resume()` stop after the first (see [Two-Stage Release](/guide/advanced/two-stage-release)). They resolve to a `PreparedRelease`, which is the only way to finalize a release, and you can't construct one yourself.
+
+| Member | Type | Description |
+| ------ | ---- | ----------- |
+| `bumped` | `boolean` | Whether any module version was updated. |
+| `discoveredModules` | `readonly Module[]` | All modules discovered in the repository. |
+| `changedModules` | `readonly ModuleChangeResult[]` | Modules whose version changed. |
+| `changelogPaths` | `readonly ChangesRendererResult[]` | Paths of the generated changelog files. |
+| `releaseNotesPaths` | `readonly ChangesRendererResult[]` | Paths of the generated release notes files. |
+| `state` | `ReleaseState` | The full release state, as saved to the state file. |
+| `stateFile` | `string \| null` | Where the state was saved, or `null` when it wasn't (dry-run, or inside `release()`). |
+| `finalized` | `boolean` | `true` once `finalize()` has succeeded. |
+| `finalize(options?)` | `Promise<ReleaseResult>` | Verifies, commits, pushes and tags, using [`FinalizeOptions`](#finalizeoptions). |
+
+How `finalize()` behaves:
+
+- **It checks first.** It throws, without committing anything, when HEAD moved since prepare or when a changed module's version on disk no longer matches the plan.
+- **A failed attempt can be retried.** After a failure the release stays prepared, so you can fix the problem and call `finalize()` again.
+- **It runs once.** After it succeeds, calling it again throws.
+
+`resume()` throws when there is no release state. In dry-run mode it returns an empty release whose `finalize()` does nothing.
+
+The CLI exposes these stages as subcommands (`versu run full`, `versu run prepare`, `versu run finalize`), and the GitHub Action as its `mode` input (`full`, `prepare`, `finalize`). Both go through `runReleaseStage({ mode, ...options })`, which you can call from code too. Its options are a union keyed by `mode`, so each mode accepts only its own stage's options: `ReleaseOptions` for `full`, `PrepareOptions` for `prepare`, and `ResumeOptions` plus `FinalizeOptions` for `finalize`.
 
 ## ModuleRegistry
 

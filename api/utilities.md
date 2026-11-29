@@ -25,6 +25,7 @@ Helpers built on top of the [semver](https://www.npmjs.com/package/semver) packa
 | `calculateBumpFromCommits(commits, config, prerelease)` | Calculates the overall bump type from a set of parsed commits using the configured commit-type mappings. |
 | `isValidVersionString(versionString)` | Returns `true` if the string is a valid semantic version. |
 | `isReleaseVersion(version)` | Returns `true` if the version has no pre-release identifiers. |
+| `isSameVersion(actual, expected)` | Returns `true` if a `Version` and a version string denote the same version, build metadata included (`v1.0.0` equals `1.0.0`). |
 | `createInitialVersion()` | Returns a `Version` representing `0.0.0`, used for modules without a declared version. |
 | `addBuildMetadata(version, buildMetadata)` | Appends `+<metadata>` build metadata to a version. |
 | `generateTimestampPrereleaseId(baseId, timestamp?)` | Generates a sortable UTC timestamp-based pre-release identifier, e.g. `alpha.20260710.1430`. |
@@ -51,7 +52,9 @@ Wrappers around git commands. All functions accept an optional `GitOptions` obje
 | `isBreakingCommit(commit)` | Returns `true` if a parsed commit represents a breaking change (`!` marker or `BREAKING CHANGE` footer). |
 | `isCommitBefore(...)` | Checks whether one commit is an ancestor of another. |
 | `getCurrentBranch(options?)` | Returns the current branch name. |
+| `getCurrentCommitSha(options?)` | Returns the full SHA of `HEAD`. |
 | `getCurrentCommitShortSha(options?)` | Returns the short SHA of `HEAD` (used for build metadata). |
+| `getShortSha(sha)` | Abbreviates a full SHA to its first `SHORT_SHA_LENGTH` (7) characters, the way git shows it. |
 
 ### Tags
 
@@ -79,6 +82,7 @@ Wrappers around git commands. All functions accept an optional `GitOptions` obje
 
 | Function | Description |
 | -------- | ----------- |
+| `getGitDirectory(options?)` | Returns the absolute path of the git directory (usually `<repo>/.git`). |
 | `getCurrentRepoUrl(options?)` | Returns the `origin` remote URL. |
 | `getRepoUrlAsHttps(options?)` | Returns the remote URL normalized to HTTPS form. |
 | `parseRepoUrl(repoUrl)` | Parses a repository URL into host, owner and name. |
@@ -134,8 +138,10 @@ logger.info("Hello from Versu");
 ```
 
 ::: tip
-If you embed `VersuRunner` in your own tool and see no output, call `initLogger` first - the default logger is a no-op.
+If you embed `Versu` in your own tool and see no output, call `initLogger` first - the default logger is a no-op.
 :::
+
+`logBanner()` logs the Versu banner and tagline through the current logger. The CLI and the GitHub Action call it when they start; core itself never does.
 
 ## Next Steps
 
