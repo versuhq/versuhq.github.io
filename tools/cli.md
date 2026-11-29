@@ -16,7 +16,10 @@ The CLI supports two main commands detailed in the sections below:
 ## Basic Usage
 
 ```bash
-versu run [path] [options]
+versu run [path] [options]           # release in one go (same as `versu run full`)
+versu run full [path] [options]
+versu run prepare [path] [options]   # two-stage release, first stage
+versu run finalize [path] [options]  # two-stage release, second stage
 ```
 
 - `path` (optional): The path to the project you want to version. If not specified, it defaults to the current working directory.
@@ -36,6 +39,28 @@ This will:
 - Update files
 - Generate changelogs
 - Create Git tags and push changes
+
+### Subcommands
+
+| Command | What it does |
+| ------- | ------------ |
+| `versu run full` | Releases in one go: computes and writes the new versions, changelogs and release notes, then commits, pushes and tags. |
+| `versu run` | Same as `versu run full`. |
+| `versu run prepare` | Writes versions, changelogs and release notes and saves the release state, without any git operations. |
+| `versu run finalize` | Checks the prepared release, then commits everything (including changes made since prepare), pushes and tags. |
+
+```bash
+versu run prepare
+npm run codegen
+versu run finalize
+```
+
+See [Two-Stage Release](/guide/advanced/two-stage-release). Each subcommand accepts only the options its stage uses, and rejects the others:
+
+- **`--dry-run`**: all subcommands.
+- **`--state-file`**: `prepare` and `finalize`.
+- **`--push-changes`, `--create-tags`, `--sequential-tag-push`, `--commit-release-notes`**: `full` (and plain `run`) and `finalize`.
+- **Every other option**: `full` (and plain `run`) and `prepare`.
 
 ### Run Options
 
@@ -231,6 +256,15 @@ Push tags one at a time instead of all at once. Useful for large repositories or
 
 ```bash
 versu run --sequential-tag-push
+```
+
+#### `--state-file <path>`
+
+Release state file shared by `versu run prepare` and `versu run finalize`. Relative paths are resolved against the repository root. Defaults to `.git/versu/release-state.json`.
+
+```bash
+versu run prepare --state-file .versu-release.json
+versu run finalize --state-file .versu-release.json
 ```
 
 #### `--strip-module-prefix`

@@ -7,7 +7,7 @@ Versu GitHub Action automates versioning in your CI/CD pipeline.
 Add to your GitHub Actions workflow:
 
 ```yaml
-- uses: versuhq/versu@v3
+- uses: versuhq/versu@v4
 ```
 
 ## Inputs
@@ -31,16 +31,20 @@ Add to your GitHub Actions workflow:
 | `release-notes-filename` | Filename for generated release notes. | No | `RELEASE.md` |
 | `strip-module-prefix` | Strip the module name from tags when the project has a single module. | No | `false` |
 | `tag-version-prefix` | Prefix to add to tag versions (e.g., `v`). | No | (empty) |
+| `mode` | `full` does everything in one step. `prepare` writes versions, changelogs and release notes without any git operations; `finalize` then commits, pushes and tags. See [Two-Stage Release](/guide/advanced/two-stage-release). | No | `full` |
+| `state-file` | Release state file shared by `prepare` and `finalize`. | No | `.git/versu/release-state.json` |
 
 ## Outputs
 
 | Output | Description |
 | -------- | ------------- |
 | `bumped` | Indicates whether a version bump was performed (`true` or `false`). |
-| `changed-modules` | A JSON array of modules that were changed and had their versions bumped. |
+| `discovered-modules` | A JSON array of every module found in the repository. |
+| `changed-modules` | A JSON array of modules that were changed and had their versions bumped, with `id`, `name`, `from`, `to`, `bumpType` and `tagName`. |
 | `created-tags` | A JSON array of Git tags that were created during the versioning process. |
 | `changelog-paths` | A JSON array of file paths where changelogs were generated or updated. |
 | `release-notes-paths` | A JSON array of file paths where release notes were generated. |
+| `state-file` | Path of the saved release state (`prepare` mode only; empty in dry-run). |
 
 ## Examples
 
@@ -84,7 +88,7 @@ jobs:
         run: npm i -g @versu/plugin-gradle
 
       - name: Run Versu
-        uses: versuhq/versu@v3
+        uses: versuhq/versu@v4
 
       # Note: The above step will automatically
       # create tags and push changes by default.
@@ -133,7 +137,7 @@ jobs:
         run: npm i -g @versu/plugin-gradle
 
       - name: Run Versu in Development Mode
-        uses: versuhq/versu@v3
+        uses: versuhq/versu@v4
         with:
           bump-unchanged: true
           append-snapshot: true
@@ -152,8 +156,8 @@ jobs:
 Make sure you're using the correct action name:
 
 ```yaml
-uses: versuhq/versu@v3  # Correct
-uses: versu@v3           # Wrong
+uses: versuhq/versu@v4  # Correct
+uses: versu@v4           # Wrong
 ```
 
 ### No Fetch Depth

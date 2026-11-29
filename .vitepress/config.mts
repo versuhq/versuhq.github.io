@@ -132,6 +132,10 @@ export default withMermaid(
               },
               { text: "Custom Adapters", link: "/guide/advanced/adapters" },
               { text: "Monorepo Setup", link: "/guide/advanced/monorepo" },
+              {
+                text: "Two-Stage Release",
+                link: "/guide/advanced/two-stage-release",
+              },
             ],
           },
         ],
