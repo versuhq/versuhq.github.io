@@ -57,7 +57,7 @@ A typical cycle looks like this:
 3. **Release** - run without `--prerelease-mode`. Versu calculates the final version from the commits since the last stable release (e.g., `1.3.0`), tags it and generates changelogs.
 
 ::: info
-Pre-release versions are treated as **temporary versions**: Versu skips git tag creation for them, so the baseline for commit analysis remains the last *stable* tag. That's why each pre-release run recalculates from the full set of changes since the last release - and why promoting to stable "just works". Snapshot versions (`--append-snapshot`) behave the same way.
+Pre-release versions are treated as **temporary versions**: Versu skips git tag creation for them, so the baseline for commit analysis remains the last *stable* tag. That's why each pre-release run recalculates from the full set of changes since the last release - and why promoting to stable "just works". Snapshot versions (`--append-snapshot`) behave the same way. If the adapter doesn't support snapshots, no `-SNAPSHOT` suffix is added, so the version is a normal release and is tagged as usual.
 :::
 
 Besides `--prerelease-id`, two more flags only take effect in pre-release mode (they are silently ignored otherwise):

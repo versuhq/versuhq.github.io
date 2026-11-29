@@ -197,7 +197,7 @@ The typical use for release notes is feeding them into GitHub releases. Combinin
 ```yaml [.github/workflows/release.yml]
 - name: Run Versu
   id: versu
-  uses: versuhq/versu@v3
+  uses: versuhq/versu@v4
   # ... inputs
 
 - name: Create GitHub releases

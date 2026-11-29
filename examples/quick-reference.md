@@ -130,7 +130,7 @@ export default {
 ## GitHub Action
 
 ```yaml
-- uses: versuhq/versu@v3
+- uses: versuhq/versu@v4
 ```
 
 ## File Locations

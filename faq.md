@@ -170,7 +170,7 @@ Run `versu` without `--prerelease-mode` flag to create the official release.
 Use the GitHub Action:
 
 ```yaml
-- uses: versuhq/versu@v3
+- uses: versuhq/versu@v4
 ```
 
 ### Do I need to set up any secrets?
@@ -196,7 +196,8 @@ Check the logs. Common issues:
 
 - No commits since last version
 - Configuration errors
-- Git errors
+- A dirty working tree: a step before Versu changed tracked files, or left new files that aren't ignored. The release commit includes every changed file, so Versu refuses to start.
+- Git errors: if the release commit can't be created or pushed (for example, a protected branch or missing `contents: write`), Versu fails before creating any tags. The error says whether a local commit was left behind and how to undo it.
 
 ## Troubleshooting
 
