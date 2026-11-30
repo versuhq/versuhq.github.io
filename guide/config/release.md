@@ -14,7 +14,7 @@ Alongside changelogs, Versu generates **release notes**: a self-contained summar
 | Committed by default | Yes (with version changes) | No (opt-in via `--commit-release-notes`) |
 | Toggle | `--generate-changelog` | `--generate-release-notes` |
 
-Both are rendered by the same engine ([conventional-changelog-writer]), so everything you learned in the [Changelog Generation](/guide/config/changelog) guide - grouping, transforms, handlebars templates - applies here too.
+Both are rendered by the same engine ([conventional-changelog-writer]), so everything you learned in the [Changelog Generation](/guide/config/changelog) guide - grouping, transforms, render functions - applies here too.
 
 ## Basic Configuration
 
@@ -29,12 +29,12 @@ export default {
     // Release notes configuration options
     root: {
       // Root release notes configuration (optional)
-      context: { /* */ }, // Context<Commit>
+      context: { /* */ }, // TemplateContext<Commit>
       options: { /* */ }, // Options<Commit>
     },
     module: {
       // Module release notes configuration (optional)
-      context: { /* */ }, // Context<Commit>
+      context: { /* */ }, // TemplateContext<Commit>
       options: { /* */ }, // Options<Commit>
     },
   },
@@ -44,7 +44,7 @@ export default {
 :::
 
 ::: info Merged with defaults
-Your configuration is deep-merged with Versu's defaults. If you only override `options.mainTemplate`, the default commit grouping, transform and partials are kept.
+Your configuration is deep-merged with Versu's defaults. If you only override `options.template`, the default commit grouping, transform and partials are kept.
 :::
 
 ## Default Output
@@ -62,7 +62,7 @@ Each versioned module gets its own release notes file (e.g., `packages/common/RE
 
 ### ✨ Features
 
-- Add shared validation helper ([abc1234](https://github.com/my-org/my-monorepo/commit/abc1234))
+* Add shared validation helper ([abc1234](https://github.com/my-org/my-monorepo/commit/abc1234))
 
 **Full Changelog:** [`2.3.1...2.4.0`](https://github.com/my-org/my-monorepo/compare/common@2.3.1...common@2.4.0)
 
@@ -79,17 +79,17 @@ In multi-module projects, the root `RELEASE.md` starts with a **Module Releases*
 
 ### 🚀 Module Releases
 
-- [common](packages/common/CHANGELOG.md) - [2.4.0](https://github.com/my-org/my-monorepo/compare/common@2.3.1...common@2.4.0)
-- [auth](packages/auth/CHANGELOG.md) - [1.6.0](https://github.com/my-org/my-monorepo/compare/auth@1.5.2...auth@1.6.0)
-- [api](packages/api/CHANGELOG.md) - [1.3.0](https://github.com/my-org/my-monorepo/compare/api@1.2.0...api@1.3.0)
-- [web](packages/web/CHANGELOG.md) - [3.2.0](https://github.com/my-org/my-monorepo/compare/web@3.1.0...web@3.2.0)
-- [mobile](packages/mobile/CHANGELOG.md) - [0.10.0](https://github.com/my-org/my-monorepo/compare/mobile@0.9.0...mobile@0.10.0)
+* [common](packages/common/CHANGELOG.md) - [2.4.0](https://github.com/my-org/my-monorepo/compare/common@2.3.1...common@2.4.0)
+* [auth](packages/auth/CHANGELOG.md) - [1.6.0](https://github.com/my-org/my-monorepo/compare/auth@1.5.2...auth@1.6.0)
+* [api](packages/api/CHANGELOG.md) - [1.3.0](https://github.com/my-org/my-monorepo/compare/api@1.2.0...api@1.3.0)
+* [web](packages/web/CHANGELOG.md) - [3.2.0](https://github.com/my-org/my-monorepo/compare/web@3.1.0...web@3.2.0)
+* [mobile](packages/mobile/CHANGELOG.md) - [0.10.0](https://github.com/my-org/my-monorepo/compare/mobile@0.9.0...mobile@0.10.0)
 
 ## 📝 Other Changes
 
 #### ✨ Features
 
-- Add shared validation helper ([abc1234](https://github.com/my-org/my-monorepo/commit/abc1234))
+* Add shared validation helper ([abc1234](https://github.com/my-org/my-monorepo/commit/abc1234))
 ```
 
 Modules without a declared version (like the root in the running example) are excluded from the Module Releases list.
@@ -100,53 +100,56 @@ Release notes share the prepend mechanism with changelogs: if the target file al
 
 ## Customizing Release Notes
 
-All the customization options from the [Changelog Generation](/guide/config/changelog) guide work here: `groupBy`, `transform`, `commitGroupsSort` and the handlebars templates (`mainTemplate`, `headerPartial`, `commitPartial`, `footerPartial`).
+All the customization options from the [Changelog Generation](/guide/config/changelog) guide work here: `groupBy`, `transform`, `commitGroupsSort` and the render functions (`template`, `headerPartial`, `commitPartial`, `footerPartial`).
 
 As an example, let's extend the module release notes with install instructions:
 
 ::: code-group
 
-````handlebars [release-main.hbs]
-## What's changed
-{{#each commitGroups}}
-
-### {{title}}
-
-{{#each commits}}
-{{> commit}}
-{{/each}}
-{{/each}}
-
-## Installation
-
-```sh
-npm install my-lib@{{version}}
-```
-
-**Full Changelog:** {{#if linkCompare~}}
-[`{{previousTagVersion}}...{{version}}`]({{repoUrl}}/compare/{{previousTag}}...{{currentTag}})
-{{else~}}
-[`{{version}}`]({{repoUrl}}/releases/tag/{{currentTag}})
-{{/if}}
-````
-
 ```javascript [versu.config.js]
-import * as fs from "fs";
-import * as path from "path";
+function releaseTemplate(context) {
+  const {
+    version,
+    previousTag,
+    previousTagVersion,
+    currentTag,
+    linkCompare,
+    repoUrl,
+    commitGroups = [],
+  } = context;
 
-const cwd = import.meta.dirname;
+  const sections = commitGroups.map((group) =>
+    [
+      `### ${group.title}`,
+      group.commits
+        .map((commit) => `* ${context.commitPartial(context, commit)}`)
+        .join("\n"),
+    ].join("\n\n"),
+  );
 
-const releaseMainTemplate = fs.readFileSync(
-  path.join(cwd, "templates", "release-main.hbs"),
-  "utf-8",
-);
+  const installation = [
+    "## Installation",
+    ["```sh", `npm install my-lib@${version}`, "```"].join("\n"),
+  ].join("\n\n");
+
+  const fullChangelog = linkCompare
+    ? `[\`${previousTagVersion}...${version}\`](${repoUrl}/compare/${previousTag}...${currentTag})`
+    : `[\`${version}\`](${repoUrl}/releases/tag/${currentTag})`;
+
+  return [
+    "## What's changed",
+    ...sections,
+    installation,
+    `**Full Changelog:** ${fullChangelog}`,
+  ].join("\n\n");
+}
 
 export default {
   // Other configuration options
   release: {
     module: {
       options: {
-        mainTemplate: releaseMainTemplate,
+        template: releaseTemplate,
       },
     },
   },
@@ -155,7 +158,7 @@ export default {
 
 :::
 
-Since the configuration is merged with the defaults, the default grouping, transform and `commit` partial keep working inside your custom template.
+Since the configuration is merged with the defaults, the default grouping, transform and `commitPartial` keep working inside your custom template. Versu's default `commitPartial` renders the entry text only; the template adds the bullet.
 
 ### Template Variables
 
@@ -169,12 +172,19 @@ Versu provides these context variables to both changelog and release notes templ
 | `previousTagVersion` | Version extracted from the previous tag |
 | `linkCompare` | Whether both tags exist, enabling a compare link |
 | `repoUrl`, `host`, `owner`, `repository` | Repository information detected from Git |
-| `prepend` | Whether an existing file is being updated |
+| `date` | The release date |
+| `commitGroups` | The commits, grouped with `groupBy` and sorted with `commitGroupsSort`: `{ title, commits }` |
+| `prepend` | Whether the file is new (render the header, placeholder and footer) rather than an existing file being updated |
+| `prependPlaceholder` | The marker new entries are inserted at, from your `context` |
 | `provider` | Detected provider (e.g., `github`) |
+| `moduleTagName(name, version)` | Builds a module's tag name with this release's tag naming settings, as used by the default root template for the compare links |
+| `headerPartial`, `commitPartial`, `footerPartial` | The configured partials, to call from the main template |
 
 Root templates additionally receive `moduleResults`: an array with one entry per processed module (`id`, `name`, `path`, `type`, `from`, `to`, `bumpType`, `declaredVersion`, `isRelease`, `tagName`) - this is what powers the Module Releases section.
 
-The following handlebars helpers are also registered: `eq`, `ne`, `and`, `or`, `not`, and `getModuleTagName` (builds a module's tag name from a name and a version, as used by the default root template for the compare links).
+::: tip TypeScript
+`@versu/core` exports the `ChangesTemplateContext` and `ChangesCommit` types for typing your render functions.
+:::
 
 ## Controlling Generation
 
@@ -199,7 +209,7 @@ permissions:
 # ...
 
 - name: Run Versu
-  uses: versuhq/versu@v4
+  uses: versuhq/versu@v5
   with:
     create-releases: true
 ```

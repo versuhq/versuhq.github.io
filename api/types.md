@@ -159,7 +159,7 @@ Configuration for changelog and release notes rendering, based on [conventional-
 
 ```typescript
 type ModuleChangesConfig = {
-  readonly context?: Context<Commit> & { prependPlaceholder: string };
+  readonly context?: TemplateContext<Commit> & { prependPlaceholder: string };
   readonly options?: Options<Commit>;
 };
 
@@ -170,6 +170,29 @@ type ChangesConfig = {
 ```
 
 See [Changelog Generation](/guide/config/changelog) for usage examples.
+
+### ChangesTemplateContext
+
+The context the `template` option and the partials receive: the writer's template context plus the values Versu adds. Use it, with `ChangesCommit`, to type your render functions:
+
+```typescript
+type VersuTemplateContext = {
+  readonly prependPlaceholder: string;
+  readonly prepend: boolean;
+  readonly provider?: string;
+  readonly previousTagVersion?: string;
+  readonly moduleResults?: readonly ModuleChangeResult[];
+  readonly moduleTagName: (moduleName: string, version: string) => string;
+};
+
+type ChangesTemplateContext = FinalTemplateContext<Commit> &
+  VersuTemplateContext;
+
+/** A commit after the transform. */
+type ChangesCommit = TransformedCommit<Commit>;
+```
+
+See [Template Variables](/guide/config/release#template-variables) for what each value holds.
 
 ## Plugin Types
 

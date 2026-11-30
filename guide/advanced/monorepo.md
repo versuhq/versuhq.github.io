@@ -105,7 +105,7 @@ jobs:
         run: npm i -g @versu/plugin-node
 
       - name: Version modules
-        uses: versuhq/versu@v4
+        uses: versuhq/versu@v5
 ```
 
 Key points for monorepos:

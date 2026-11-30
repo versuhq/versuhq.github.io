@@ -7,7 +7,7 @@ Versu GitHub Action automates versioning in your CI/CD pipeline.
 Add to your GitHub Actions workflow:
 
 ```yaml
-- uses: versuhq/versu@v4
+- uses: versuhq/versu@v5
 ```
 
 ## Inputs
@@ -92,7 +92,7 @@ jobs:
         run: npm i -g @versu/plugin-gradle
 
       - name: Run Versu
-        uses: versuhq/versu@v4
+        uses: versuhq/versu@v5
 
       # Note: The above step will automatically
       # create tags and push changes by default.
@@ -114,7 +114,7 @@ permissions:
 # ...
 
       - name: Run Versu
-        uses: versuhq/versu@v4
+        uses: versuhq/versu@v5
         with:
           create-releases: true
 ```
@@ -135,7 +135,7 @@ To publish, trigger a workflow from the tags or the releases, with `on: push: ta
       # ...
 
       - name: Run Versu
-        uses: versuhq/versu@v4
+        uses: versuhq/versu@v5
         with:
           create-releases: true
 ```
@@ -203,7 +203,7 @@ jobs:
         run: npm i -g @versu/plugin-gradle
 
       - name: Run Versu in Development Mode
-        uses: versuhq/versu@v4
+        uses: versuhq/versu@v5
         with:
           bump-unchanged: true
           append-snapshot: true
@@ -222,8 +222,8 @@ jobs:
 Make sure you're using the correct action name:
 
 ```yaml
-uses: versuhq/versu@v4  # Correct
-uses: versu@v4           # Wrong
+uses: versuhq/versu@v5  # Correct
+uses: versu@v5           # Wrong
 ```
 
 ### No Fetch Depth

@@ -103,7 +103,7 @@ jobs:
         run: npm i -g @versu/plugin-node
 
       - name: Version project
-        uses: versuhq/versu@v4
+        uses: versuhq/versu@v5
 ```
 
 ## Next Steps

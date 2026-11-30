@@ -149,12 +149,12 @@ export default {
     // Changelog configuration options
     root: {
       // Root changelog configuration (optional)
-      context: { /* */ }, // Context<Commit> (1)
+      context: { /* */ }, // TemplateContext<Commit> (1)
       options: { /* */ }, // Options<Commit> (2)
     },
     module: {
       // Module changelog configuration (optional)
-      context: { /* */ }, // Context<Commit> (1)
+      context: { /* */ }, // TemplateContext<Commit> (1)
       options: { /* */ }, // Options<Commit> (2)
     },
   },
@@ -182,12 +182,12 @@ export default {
     // Release notes configuration options
     root: {
       // Root release notes configuration (optional)
-      context: { /* */ }, // Context<Commit>
+      context: { /* */ }, // TemplateContext<Commit>
       options: { /* */ }, // Options<Commit>
     },
     module: {
       // Module release notes configuration (optional)
-      context: { /* */ }, // Context<Commit>
+      context: { /* */ }, // TemplateContext<Commit>
       options: { /* */ }, // Options<Commit>
     },
   },
@@ -255,6 +255,10 @@ export default {
 } satisfies VersuConfig;
 ```
 
+:::
+
+::: info CommonJS projects
+TypeScript configuration files are loaded with Node.js's built-in TypeScript support, which follows your project's module type, so you don't need TypeScript installed. If your `package.json` sets `"type": "commonjs"`, `export default` in `versu.config.ts` fails with `SyntaxError: Unexpected token 'export'`. Name the file `versu.config.mts` instead, or use `module.exports = { /* ... */ }`. Projects without a `package.json`, without a `type` field or with `"type": "module"` can use `versu.config.ts` as shown.
 :::
 
 ## Next Steps
