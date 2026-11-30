@@ -83,7 +83,7 @@ jobs:
       #######################################
       
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -151,10 +151,13 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing
     steps:
       - uses: actions/checkout@v7 # checks out the tag
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: "https://registry.npmjs.org"
@@ -162,6 +165,8 @@ jobs:
       - run: npm ci
       - run: npm publish --access public
 ```
+
+The job authenticates with npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers), so it needs no token: add the repository and `publish.yml` as a trusted publisher of the package on npmjs.com.
 
 In a monorepo, each module's tag triggers its own run; filter the tags (`"@acme/core@*"`) and derive the package from `github.ref_name`. Runs for different tags run in parallel, so their order isn't guaranteed.
 
@@ -194,7 +199,7 @@ jobs:
       #######################################
       
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 

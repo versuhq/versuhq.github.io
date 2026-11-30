@@ -94,7 +94,7 @@ jobs:
           fetch-depth: 0 # Full history - required for commit analysis
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
