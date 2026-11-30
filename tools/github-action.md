@@ -34,8 +34,9 @@ Add to your GitHub Actions workflow:
 | `mode` | `full` does everything in one step. `prepare` writes versions, changelogs and release notes without any git operations; `finalize` then commits, pushes and tags. See [Two-Stage Release](/guide/advanced/two-stage-release). | No | `full` |
 | `state-file` | Release state file shared by `prepare` and `finalize`. | No | `.git/versu/release-state.json` |
 | `create-releases` | Create a GitHub release for each created tag (`full` and `finalize` modes). See [GitHub Releases and Publishing](#github-releases-and-publishing). | No | `false` |
-| `exclude-from-release` | Module names that get no GitHub release, separated by commas or newlines. Their tags are still created and their publish workflow still dispatched. | No | (empty) |
-| `publish-workflow` | Workflow file to dispatch once per created tag, at that tag's ref (`full` and `finalize` modes). | No | (empty) |
+| `exclude-from-release` | Module names that get no GitHub release, separated by commas or newlines. Their tags are still created. | No | (empty) |
+| `publish-workflow` | Workflow file to dispatch once per release, at its first created tag (`full` and `finalize` modes), with the modules to publish as its `modules` input. See [GitHub Releases and Publishing](#github-releases-and-publishing). | No | (empty) |
+| `exclude-from-publish` | Module names left out of the publish workflow's `modules` input, separated by commas or newlines. | No | (empty) |
 | `github-token` | Token used to create releases and dispatch the publish workflow. | No | The workflow's `GITHUB_TOKEN` |
 
 ## Outputs
@@ -50,7 +51,7 @@ Add to your GitHub Actions workflow:
 | `release-notes-paths` | A JSON array of file paths where release notes were generated. |
 | `state-file` | Path of the saved release state (`prepare` mode only; empty in dry-run). |
 | `created-releases` | A JSON array of `{ moduleId, tag, url }` of the GitHub releases created (with `create-releases`). |
-| `dispatched-workflows` | A JSON array of `{ moduleId, tag, workflow }` of the publish workflows dispatched (with `publish-workflow`). |
+| `dispatched-workflows` | A JSON array of `{ workflow, ref, modules }` of the publish workflow dispatched, with at most one entry (with `publish-workflow`). |
 
 ## Examples
 
@@ -124,19 +125,25 @@ permissions:
 ```
 
 - **Releases**: each release is named after its tag, with the module's release notes as the body, or GitHub's generated notes when there are none. To skip modules, list their names in `exclude-from-release`.
-- **Publishing**: tags pushed with `GITHUB_TOKEN` don't trigger `on: push: tags` workflows, so the action runs `workflow_dispatch` on `publish-workflow` once per created tag, at that tag's ref. The publish workflow reads the tag from `github.ref_name` and checks out the tagged release commit.
+- **Publishing**: tags pushed with `GITHUB_TOKEN` don't trigger `on: push: tags` workflows, so the action runs `workflow_dispatch` on `publish-workflow`, once per release, at its first created tag. Every tag of a release is on the same release commit, so the publish workflow checks out the whole release.
+
+The publish workflow gets the released modules to publish as its `modules` input: a JSON array of `{ name, version, tag }`, with dependencies first, since Versu orders a release's modules by their dependencies. It must declare that input. To leave modules out, list their names in `exclude-from-publish`; when no module is left, the workflow isn't dispatched.
 
 ```yaml [.github/workflows/publish.yml]
 name: Publish
 
 on:
   workflow_dispatch:
+    inputs:
+      modules:
+        description: "Modules to publish, dependencies first (JSON, set by Versu)"
+        required: true
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7 # checks out the tag
+      - uses: actions/checkout@v7 # checks out the release
 
       - uses: actions/setup-node@v6
         with:
@@ -144,7 +151,15 @@ jobs:
           registry-url: "https://registry.npmjs.org"
 
       - run: npm ci
-      - run: npm publish --access public
+
+      # A single-package repository can simply run `npm publish`
+      - name: Publish the released packages
+        env:
+          MODULES: ${{ inputs.modules }}
+        run: |
+          for name in $(jq -r '.[].name' <<< "$MODULES"); do
+            npm publish --workspace "$name" --access public
+          done
 ```
 
 Both run in `full` and `finalize` modes, after the tags are pushed. In a dry run, the action only logs what it would do. If a release or dispatch fails, the action still attempts the rest, sets `created-releases` and `dispatched-workflows`, and then fails, listing what went wrong.
