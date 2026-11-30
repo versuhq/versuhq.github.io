@@ -35,9 +35,7 @@ Add to your GitHub Actions workflow:
 | `state-file` | Release state file shared by `prepare` and `finalize`. | No | `.git/versu/release-state.json` |
 | `create-releases` | Create a GitHub release for each created tag (`full` and `finalize` modes). See [GitHub Releases and Publishing](#github-releases-and-publishing). | No | `false` |
 | `exclude-from-release` | Module names that get no GitHub release, separated by commas or newlines. Their tags are still created. | No | (empty) |
-| `publish-workflow` | Workflow file to dispatch once per release, at its first created tag (`full` and `finalize` modes), with the modules to publish as its `modules` input. See [GitHub Releases and Publishing](#github-releases-and-publishing). | No | (empty) |
-| `exclude-from-publish` | Module names left out of the publish workflow's `modules` input, separated by commas or newlines. | No | (empty) |
-| `github-token` | Token used to create releases and dispatch the publish workflow. | No | The workflow's `GITHUB_TOKEN` |
+| `github-token` | Token used to create GitHub releases. Use a personal access token or GitHub App token for releases that trigger workflows. | No | The workflow's `GITHUB_TOKEN` |
 
 ## Outputs
 
@@ -51,7 +49,6 @@ Add to your GitHub Actions workflow:
 | `release-notes-paths` | A JSON array of file paths where release notes were generated. |
 | `state-file` | Path of the saved release state (`prepare` mode only; empty in dry-run). |
 | `created-releases` | A JSON array of `{ moduleId, tag, url }` of the GitHub releases created (with `create-releases`). |
-| `dispatched-workflows` | A JSON array of `{ workflow, ref, modules }` of the publish workflow dispatched, with at most one entry (with `publish-workflow`). |
 
 ## Examples
 
@@ -108,12 +105,11 @@ jobs:
 
 ### GitHub Releases and Publishing
 
-The action can create a GitHub release for each tag it creates, and dispatch a publish workflow for it:
+The action can create a GitHub release for each tag it creates:
 
 ```yaml
 permissions:
   contents: write # Push commits and tags, create releases
-  actions: write  # Dispatch the publish workflow
 
 # ...
 
@@ -121,29 +117,42 @@ permissions:
         uses: versuhq/versu@v4
         with:
           create-releases: true
-          publish-workflow: publish.yml
 ```
 
-- **Releases**: each release is named after its tag, with the module's release notes as the body, or GitHub's generated notes when there are none. To skip modules, list their names in `exclude-from-release`.
-- **Publishing**: tags pushed with `GITHUB_TOKEN` don't trigger `on: push: tags` workflows, so the action runs `workflow_dispatch` on `publish-workflow`, once per release, at its first created tag. Every tag of a release is on the same release commit, so the publish workflow checks out the whole release.
+Each release is named after its tag, with the module's release notes as the body, or GitHub's generated notes when there are none. To skip modules, list their names in `exclude-from-release`. Releases are created in `full` and `finalize` modes, after the tags are pushed; a dry run only logs them. If a release fails, the action still attempts the rest, sets `created-releases`, and then fails, listing what went wrong.
 
-The publish workflow gets the released modules to publish as its `modules` input: a JSON array of `{ name, version, tag }`, with dependencies first, since Versu orders a release's modules by their dependencies. It must declare that input. To leave modules out, list their names in `exclude-from-publish`; when no module is left, the workflow isn't dispatched.
+To publish, trigger a workflow from the tags or the releases, with `on: push: tags` or `on: release`. GitHub doesn't trigger workflows for tags pushed, or releases created, with the default `GITHUB_TOKEN`, so the release job needs a personal access token or a GitHub App token (with `contents: write`):
+
+- **Tag pushes**: pass the token to `actions/checkout` (`token:`). The action pushes with the checkout's credentials, one tag at a time and dependencies first, so each tag gets its own push event.
+- **Releases**: pass the token as `github-token`.
+
+```yaml [.github/workflows/release.yml]
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+
+      # ...
+
+      - name: Run Versu
+        uses: versuhq/versu@v4
+        with:
+          create-releases: true
+```
 
 ```yaml [.github/workflows/publish.yml]
 name: Publish
 
 on:
-  workflow_dispatch:
-    inputs:
-      modules:
-        description: "Modules to publish, dependencies first (JSON, set by Versu)"
-        required: true
+  push:
+    tags:
+      - "v*"
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7 # checks out the release
+      - uses: actions/checkout@v7 # checks out the tag
 
       - uses: actions/setup-node@v6
         with:
@@ -151,18 +160,10 @@ jobs:
           registry-url: "https://registry.npmjs.org"
 
       - run: npm ci
-
-      # A single-package repository can simply run `npm publish`
-      - name: Publish the released packages
-        env:
-          MODULES: ${{ inputs.modules }}
-        run: |
-          for name in $(jq -r '.[].name' <<< "$MODULES"); do
-            npm publish --workspace "$name" --access public
-          done
+      - run: npm publish --access public
 ```
 
-Both run in `full` and `finalize` modes, after the tags are pushed. In a dry run, the action only logs what it would do. If a release or dispatch fails, the action still attempts the rest, sets `created-releases` and `dispatched-workflows`, and then fails, listing what went wrong.
+In a monorepo, each module's tag triggers its own run; filter the tags (`"@acme/core@*"`) and derive the package from `github.ref_name`. Runs for different tags run in parallel, so their order isn't guaranteed.
 
 ### Development Workflow
 
@@ -242,7 +243,6 @@ Ensure workflow has necessary permissions:
 ```yaml
 permissions:
   contents: write
-  actions: write # only with publish-workflow
 ```
 
 ## Next Steps
