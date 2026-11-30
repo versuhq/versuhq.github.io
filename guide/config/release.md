@@ -190,47 +190,21 @@ The paths of the generated files are reported in the runner result (`releaseNote
 
 ## Publishing GitHub Releases
 
-The typical use for release notes is feeding them into GitHub releases. Combining the `created-tags` and `release-notes-paths` outputs:
-
-::: code-group
+The typical use for release notes is feeding them into GitHub releases. The action does this with `create-releases`:
 
 ```yaml [.github/workflows/release.yml]
+permissions:
+  contents: write
+
+# ...
+
 - name: Run Versu
-  id: versu
   uses: versuhq/versu@v4
-  # ... inputs
-
-- name: Create GitHub releases
-  if: steps.versu.outputs.bumped == 'true'
-  uses: actions/github-script@v9
-  env:
-    CREATED_TAGS: ${{ steps.versu.outputs.created-tags }}
-    NOTES_PATHS: ${{ steps.versu.outputs.release-notes-paths }}
   with:
-    script: |
-      const fs = require("fs");
-
-      const createdTags = JSON.parse(process.env.CREATED_TAGS);
-      const notesPaths = JSON.parse(process.env.NOTES_PATHS);
-
-      for (const { moduleId, tag } of createdTags) {
-        const notes = notesPaths.find((entry) => entry.moduleId === moduleId);
-
-        await github.rest.repos.createRelease({
-          owner: context.repo.owner,
-          repo: context.repo.repo,
-          tag_name: tag,
-          name: tag,
-          body: notes ? fs.readFileSync(notes.path, "utf8") : undefined,
-          // Fall back to GitHub's auto-generated notes if none were rendered
-          generate_release_notes: !notes,
-        });
-      }
+    create-releases: true
 ```
 
-:::
-
-Each released module gets its own GitHub release, with its tag as the title and its generated release notes as the body. The workflow's `GITHUB_TOKEN` needs the `contents: write` permission to create releases.
+Each released module gets its own GitHub release, with its tag as the title and its generated release notes as the body (or GitHub's generated notes when there are none). List module names in `exclude-from-release` to skip them. See [GitHub Releases and Publishing](/tools/github-action#github-releases-and-publishing).
 
 ## Next Steps
 

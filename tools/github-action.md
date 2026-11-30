@@ -33,6 +33,10 @@ Add to your GitHub Actions workflow:
 | `tag-version-prefix` | Prefix to add to tag versions (e.g., `v`). | No | (empty) |
 | `mode` | `full` does everything in one step. `prepare` writes versions, changelogs and release notes without any git operations; `finalize` then commits, pushes and tags. See [Two-Stage Release](/guide/advanced/two-stage-release). | No | `full` |
 | `state-file` | Release state file shared by `prepare` and `finalize`. | No | `.git/versu/release-state.json` |
+| `create-releases` | Create a GitHub release for each created tag (`full` and `finalize` modes). See [GitHub Releases and Publishing](#github-releases-and-publishing). | No | `false` |
+| `exclude-from-release` | Module names that get no GitHub release, separated by commas or newlines. Their tags are still created and their publish workflow still dispatched. | No | (empty) |
+| `publish-workflow` | Workflow file to dispatch once per created tag, at that tag's ref (`full` and `finalize` modes). | No | (empty) |
+| `github-token` | Token used to create releases and dispatch the publish workflow. | No | The workflow's `GITHUB_TOKEN` |
 
 ## Outputs
 
@@ -45,6 +49,8 @@ Add to your GitHub Actions workflow:
 | `changelog-paths` | A JSON array of file paths where changelogs were generated or updated. |
 | `release-notes-paths` | A JSON array of file paths where release notes were generated. |
 | `state-file` | Path of the saved release state (`prepare` mode only; empty in dry-run). |
+| `created-releases` | A JSON array of `{ moduleId, tag, url }` of the GitHub releases created (with `create-releases`). |
+| `dispatched-workflows` | A JSON array of `{ moduleId, tag, workflow }` of the publish workflows dispatched (with `publish-workflow`). |
 
 ## Examples
 
@@ -93,11 +99,55 @@ jobs:
       # Note: The above step will automatically
       # create tags and push changes by default.
 
-      # This will trigger create tags events on
-      # GitHub, which can be used to trigger
-      # additional workflows such as publishing
-      # to a package registry, etc.
+      # Tags pushed with GITHUB_TOKEN don't trigger
+      # other workflows. To create GitHub releases or
+      # publish to a package registry, see
+      # GitHub Releases and Publishing below.
 ```
+
+### GitHub Releases and Publishing
+
+The action can create a GitHub release for each tag it creates, and dispatch a publish workflow for it:
+
+```yaml
+permissions:
+  contents: write # Push commits and tags, create releases
+  actions: write  # Dispatch the publish workflow
+
+# ...
+
+      - name: Run Versu
+        uses: versuhq/versu@v4
+        with:
+          create-releases: true
+          publish-workflow: publish.yml
+```
+
+- **Releases**: each release is named after its tag, with the module's release notes as the body, or GitHub's generated notes when there are none. To skip modules, list their names in `exclude-from-release`.
+- **Publishing**: tags pushed with `GITHUB_TOKEN` don't trigger `on: push: tags` workflows, so the action runs `workflow_dispatch` on `publish-workflow` once per created tag, at that tag's ref. The publish workflow reads the tag from `github.ref_name` and checks out the tagged release commit.
+
+```yaml [.github/workflows/publish.yml]
+name: Publish
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7 # checks out the tag
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: "https://registry.npmjs.org"
+
+      - run: npm ci
+      - run: npm publish --access public
+```
+
+Both run in `full` and `finalize` modes, after the tags are pushed. In a dry run, the action only logs what it would do. If a release or dispatch fails, the action still attempts the rest, sets `created-releases` and `dispatched-workflows`, and then fails, listing what went wrong.
 
 ### Development Workflow
 
@@ -177,6 +227,7 @@ Ensure workflow has necessary permissions:
 ```yaml
 permissions:
   contents: write
+  actions: write # only with publish-workflow
 ```
 
 ## Next Steps
