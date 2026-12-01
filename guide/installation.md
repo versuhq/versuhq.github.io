@@ -56,6 +56,10 @@ If you want to use Versu in your CI/CD pipeline, add this to your GitHub Actions
 
 See the [GitHub Action](/tools/github-action) documentation for more details.
 
+::: tip
+With an AI coding agent, the [`setup-ci` skill](/tools/agent-skill) writes the release workflow and configuration for your project.
+:::
+
 ## Verify Installation
 
 After installation, verify Versu is working:

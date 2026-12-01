@@ -64,6 +64,7 @@ export default withMermaid(
             { text: "CLI", link: "/tools/cli" },
             { text: "GitHub Action", link: "/tools/github-action" },
             { text: "Plugins", link: "/tools/plugins" },
+            { text: "Agent Skill", link: "/tools/agent-skill" },
           ],
         },
         {
@@ -156,6 +157,7 @@ export default withMermaid(
             items: [
               { text: "CLI", link: "/tools/cli" },
               { text: "GitHub Action", link: "/tools/github-action" },
+              { text: "Agent Skill", link: "/tools/agent-skill" },
               { text: "Plugins", link: "/tools/plugins" },
               { text: "Gradle Plugin", link: "/tools/gradle-plugin" },
               { text: "Maven Plugin", link: "/tools/maven-plugin" },
