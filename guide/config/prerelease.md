@@ -57,13 +57,39 @@ A typical cycle looks like this:
 3. **Release** - run without `--prerelease-mode`. Versu calculates the final version from the commits since the last stable release (e.g., `1.3.0`), tags it and generates changelogs.
 
 ::: info
-Pre-release versions are treated as **temporary versions**: Versu skips git tag creation for them, so the baseline for commit analysis remains the last *stable* tag. That's why each pre-release run recalculates from the full set of changes since the last release - and why promoting to stable "just works". Snapshot versions (`--append-snapshot`) behave the same way. If the adapter doesn't support snapshots, no `-SNAPSHOT` suffix is added, so the version is a normal release and is tagged as usual.
+Pre-release versions are treated as **temporary versions**: by default Versu skips git tag creation for them (see [Tagging Pre-releases](#tagging-pre-releases)), and the baseline for commit analysis is always the last *stable* tag. That's why each pre-release run recalculates from the full set of changes since the last release - and why promoting to stable "just works". Snapshot versions (`--append-snapshot`) are never tagged. If the adapter doesn't support snapshots, no `-SNAPSHOT` suffix is added, so the version is a normal release and is tagged as usual.
 :::
+
+Running pre-release mode again raises the counter (`1.3.0-alpha.0` → `1.3.0-alpha.1`), since the previous pre-release already carries the changes since the last stable release. The core version only moves when a later change needs a bigger bump, such as a breaking change (`1.3.0-alpha.1` → `2.0.0-alpha.0`).
+
+A version never goes backwards. Identifiers sort alphabetically, so `alpha`, `beta` and `rc` follow each other. Switching back to an earlier one for the same version, such as `rc` to `beta`, would give a lower version than the one already out, so Versu fails the run instead. Pick custom identifiers that sort in the order you use them.
 
 Besides `--prerelease-id`, two more flags only take effect in pre-release mode (they are silently ignored otherwise):
 
 - `--bump-unchanged` - also bumps modules with no detected changes, so every module of a monorepo gets a pre-release version.
 - `--timestamp-versions` - see [Timestamp Versions](#timestamp-versions) below.
+
+## Tagging Pre-releases
+
+To tag pre-release versions, for example to publish release candidates as GitHub pre-releases, add `--tag-prereleases` (`tag-prereleases: true` in the GitHub Action):
+
+```bash
+versu run --prerelease-mode --prerelease-id rc --tag-prereleases
+```
+
+Each run then tags its version: `v1.3.0-rc.0`, `v1.3.0-rc.1`, and so on. A run with no new changes since the last tagged pre-release creates no new one, unless you pass `--bump-unchanged`. Switching identifiers, such as `beta` to `rc`, still creates one. Pre-release tags are never used as the baseline for commit analysis, so the stable release that follows still covers every change since the last stable release. With `create-releases`, the GitHub Action marks their GitHub releases as pre-releases.
+
+A tagged pre-release's changelog entry and release notes list only what's new since the previous tagged pre-release, with a compare link from it. The stable release lists everything since the last stable release, for those who skipped the pre-releases:
+
+| Version | Lists | Compare link |
+| --- | --- | --- |
+| `1.3.0-rc.0` | Changes since `1.2.0` | `v1.2.0...v1.3.0-rc.0` |
+| `1.3.0-rc.1` | Changes since `1.3.0-rc.0` | `v1.3.0-rc.0...v1.3.0-rc.1` |
+| `1.3.0` | Changes since `1.2.0` | `v1.2.0...v1.3.0` |
+
+Pre-releases without tags have no previous pre-release to start from, so each one lists everything since the last stable release.
+
+Snapshot versions are never tagged, even with `--tag-prereleases`. Turn the option on only in workflows that make real release candidates. On feature branches, two branches can reach the same pre-release version, and the second run then fails because its tag already exists.
 
 ## Configuration Options
 
@@ -111,7 +137,7 @@ The `prerelease` bump type increments only the pre-release counter (`1.3.0-alpha
 
 ### Metadata
 
-You can add short SHA as build metadata to a version:
+You can add the short SHA of the commit the run builds from as build metadata. Every version the run changes gets the same one:
 
 ```bash
 versu run --add-build-metadata
@@ -121,10 +147,12 @@ Unlike the flags above, `--add-build-metadata` is not tied to pre-release mode -
 
 | Mode | Result |
 | --- | --- |
-| Stable | `1.3.0+build.abc1234` |
-| Pre-release | `1.3.0-alpha.0+build.abc1234` |
+| Stable | `1.3.0+abc1234` |
+| Pre-release | `1.3.0-alpha.0+abc1234` |
 
-Build metadata (everything after `+`) does not affect version precedence - it's informational only, ideal for tracing a build back to its commit. Note that when enabled, even modules without changes get their version updated to carry the metadata.
+Build metadata (everything after `+`) does not affect version precedence - it's informational only, ideal for tracing a build back to its commit. Only versions that change get the metadata. Modules without changes keep their version as it is, so a run with nothing to release changes nothing.
+
+Build metadata can't be combined with `--append-snapshot` when the adapter supports snapshots (e.g., Gradle and Maven). A snapshot is the latest build of its version, and each published snapshot build is already unique.
 
 ### Timestamp Versions
 
@@ -135,6 +163,10 @@ versu run --prerelease-mode --prerelease-id alpha --timestamp-versions
 ```
 
 Result: `1.1.0-alpha.20260710.1430.0`
+
+The trailing `.0` is the pre-release counter, which semver adds to every pre-release identifier, timestamped or not. A new run usually has a new timestamp, so it starts again at `.0`. A second run in the same minute gets `.1`.
+
+The time has no leading zero, so 09:15 gives `915` and midnight gives `0` (`1.1.0-alpha.20260710.915.0`). Semver doesn't allow leading zeros in numeric identifiers, and compares them as numbers, so the order still follows the clock.
 
 Timestamped identifiers are unique and sort chronologically, which makes them a good fit for continuous pre-release publishing (e.g., nightly or per-merge builds) where plain `alpha.0` counters would collide across runs.
 
@@ -163,7 +195,7 @@ Timestamped identifiers are unique and sort chronologically, which makes them a 
 
 ### No tags were created for my pre-release
 
-This is by design: pre-release (and snapshot) versions are temporary versions, so tag creation and push are skipped. The last stable tag stays the baseline for commit analysis.
+By default, pre-release (and snapshot) versions are temporary versions, so tag creation and push are skipped. Add `--tag-prereleases` to tag pre-release versions (see [Tagging Pre-releases](#tagging-pre-releases)). Snapshot versions are never tagged.
 
 ### `--timestamp-versions` or `--bump-unchanged` seem to have no effect
 
@@ -171,7 +203,7 @@ Both options only apply in pre-release mode - combine them with `--prerelease-mo
 
 ### The version only went from `alpha.0` to `alpha.1`
 
-That's a `prerelease` bump, which increments just the counter. If you expected the core version to move too, check the `prerelease` mapping of the relevant commit type in your `versioning` configuration (e.g., `preminor` for `feat`).
+On a repeated pre-release run, that's expected: the previous pre-release already carries the changes since the last stable release, so only the counter moves (see [Pre-release Workflow](#pre-release-workflow)). On the first pre-release after a stable release, it's a `prerelease` bump. If you expected the core version to move too, check the `prerelease` mapping of the relevant commit type in your `versioning` configuration (e.g., `preminor` for `feat`).
 
 ### `--append-snapshot` didn't add `-SNAPSHOT`
 

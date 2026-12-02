@@ -163,6 +163,8 @@ Versu reads your commit history and:
 3. **Calculates version bumps** based on the types found
 4. **Generates changelogs** with commit messages organized by type
 
+Versu's own release commits don't count. Each one ends with a `Versu-Release` trailer per released module (`Versu-Release: lib 1.1.0`), and Versu leaves commits with that trailer out of version calculation and changelogs. They only record versions it already released. A `chore(release): …` commit you write yourself, without the trailer, counts like any other commit.
+
 ## Configuration
 
 You can customize how Versu interprets commit types and their impacts on versioning in your `versu.config.js`.

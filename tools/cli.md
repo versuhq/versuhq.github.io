@@ -110,6 +110,8 @@ Append `-SNAPSHOT` to the generated version. This is commonly used to indicate t
 versu run --append-snapshot
 ```
 
+Can't be combined with `add-build-metadata` when the adapter supports snapshots, since snapshot versions are already unique per build when published.
+
 ::: warning
 
 This is only applicable is your project supports snapshot versions. Make sure to check your project's versioning scheme and compatibility with snapshot versions before using this option.
@@ -273,6 +275,14 @@ Strip the module name from tags when the project has a single module, producing 
 
 ```bash
 versu run --strip-module-prefix
+```
+
+#### `--tag-prereleases`
+
+Tag pre-release versions too (e.g., `v1.2.0-rc.1`), which are otherwise left untagged. `-SNAPSHOT` versions are never tagged. See [Tagging Pre-releases](/guide/config/prerelease#tagging-pre-releases).
+
+```bash
+versu run --prerelease-mode --prerelease-id rc --tag-prereleases
 ```
 
 #### `--tag-version-prefix <prefix>`

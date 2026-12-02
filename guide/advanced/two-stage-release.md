@@ -113,12 +113,13 @@ Options fall into two groups.
 
 - `tag-version-prefix`, `strip-module-prefix`
 - `release-notes-filename`
-- `prerelease-mode`, `append-snapshot` (temporary versions are never tagged)
+- `prerelease-mode`, `append-snapshot`, `tag-prereleases` (they decide which versions get tagged)
 - Everything else that affects version calculation or file contents: `prerelease-id`, `bump-unchanged`, `add-build-metadata`, `timestamp-versions`, `generate-changelog`, `generate-release-notes`, `changelog-filename`, `adapter`, `from-ref`
 
 **Set these on `finalize`.** Prepare does no git work, so these only matter in finalize:
 
 - `push-changes`, `create-tags`, `sequential-tag-push`, `commit-release-notes`
+- GitHub Action only: `create-releases`, `exclude-from-release`, `draft-releases`, `release-name`, `github-token` (releases follow the tags)
 
 `dry-run` and `state-file` apply to both stages.
 

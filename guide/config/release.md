@@ -177,10 +177,10 @@ Versu provides these context variables to both changelog and release notes templ
 | `prepend` | Whether the file is new (render the header, placeholder and footer) rather than an existing file being updated |
 | `prependPlaceholder` | The marker new entries are inserted at, from your `context` |
 | `provider` | Detected provider (e.g., `github`) |
-| `moduleTagName(name, version)` | Builds a module's tag name with this release's tag naming settings, as used by the default root template for the compare links |
+| `moduleTagName(name, version)` | Builds a module's tag name with this release's tag naming settings |
 | `headerPartial`, `commitPartial`, `footerPartial` | The configured partials, to call from the main template |
 
-Root templates additionally receive `moduleResults`: an array with one entry per processed module (`id`, `name`, `path`, `type`, `from`, `to`, `bumpType`, `declaredVersion`, `isRelease`, `tagName`) - this is what powers the Module Releases section.
+Root templates additionally receive `moduleResults`: an array with one entry per processed module (`id`, `name`, `path`, `type`, `from`, `to`, `bumpType`, `declaredVersion`, `isRelease`, `tagName`) - this is what powers the Module Releases section. A module's `tagName` is set when its version gets a tag. They also receive `modulePreviousTags`: each module's last tag before this release, by module id, for modules that have one. The default root template links each tagged module from that tag to its new one.
 
 ::: tip TypeScript
 `@versu/core` exports the `ChangesTemplateContext` and `ChangesCommit` types for typing your render functions.
@@ -214,7 +214,20 @@ permissions:
     create-releases: true
 ```
 
-Each released module gets its own GitHub release, with its tag as the title and its generated release notes as the body (or GitHub's generated notes when there are none). List module names in `exclude-from-release` to skip them. See [GitHub Releases and Publishing](/tools/github-action#github-releases-and-publishing).
+Each released module gets its own GitHub release, with its tag as the title and its generated release notes as the body (or GitHub's generated notes when there are none). List module names in `exclude-from-release` to skip them. Pre-release versions get a release, marked as a GitHub pre-release, when they're tagged with `tag-prereleases`. Its notes list what's new since the previous tagged pre-release (see [Tagging Pre-releases](/guide/config/prerelease#tagging-pre-releases)).
+
+To title the releases differently, set `release-name` to a template with the placeholders `{tag}`, `{version}` and `{module}`. To publish the releases later, for example once a build has attached its files, create them as drafts with `draft-releases`:
+
+```yaml [.github/workflows/release.yml]
+- name: Run Versu
+  uses: versuhq/versu@v5
+  with:
+    create-releases: true
+    draft-releases: true
+    release-name: "Acme {version}" # "Acme 0.10.0"
+```
+
+See [GitHub Releases and Publishing](/tools/github-action#github-releases-and-publishing) and [Draft Releases](/tools/github-action#draft-releases).
 
 ## Next Steps
 

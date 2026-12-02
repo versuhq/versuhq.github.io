@@ -182,6 +182,7 @@ type VersuTemplateContext = {
   readonly provider?: string;
   readonly previousTagVersion?: string;
   readonly moduleResults?: readonly ModuleChangeResult[];
+  readonly modulePreviousTags?: Readonly<Record<string, string>>;
   readonly moduleTagName: (moduleName: string, version: string) => string;
 };
 
