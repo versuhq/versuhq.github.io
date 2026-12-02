@@ -47,7 +47,7 @@ jobs:
 
       - name: Prepare release
         id: versu
-        uses: versuhq/versu@v5
+        uses: versuhq/versu@v6
         with:
           mode: prepare
           tag-version-prefix: v
@@ -60,7 +60,7 @@ jobs:
           npm test
 
       - name: Finalize release
-        uses: versuhq/versu@v5
+        uses: versuhq/versu@v6
         with:
           mode: finalize
 ```

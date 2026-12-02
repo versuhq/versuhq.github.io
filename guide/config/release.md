@@ -209,7 +209,7 @@ permissions:
 # ...
 
 - name: Run Versu
-  uses: versuhq/versu@v5
+  uses: versuhq/versu@v6
   with:
     create-releases: true
 ```
@@ -220,7 +220,7 @@ To title the releases differently, set `release-name` to a template with the pla
 
 ```yaml [.github/workflows/release.yml]
 - name: Run Versu
-  uses: versuhq/versu@v5
+  uses: versuhq/versu@v6
   with:
     create-releases: true
     draft-releases: true

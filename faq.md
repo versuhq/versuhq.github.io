@@ -170,7 +170,7 @@ Run `versu` without `--prerelease-mode` flag to create the official release.
 Use the GitHub Action:
 
 ```yaml
-- uses: versuhq/versu@v5
+- uses: versuhq/versu@v6
 ```
 
 ### Do I need to set up any secrets?
