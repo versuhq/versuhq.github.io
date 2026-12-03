@@ -9,6 +9,7 @@ The adapter plugin discovers the module structure for you:
 - **Node** (`@versu/plugin-node`) - workspace members from the root `package.json` `workspaces` field (npm/yarn) or `pnpm-workspace.yaml`; internal dependencies between workspace packages build the cascade graph.
 - **Gradle** (`@versu/plugin-gradle`) - modules from `settings.gradle(.kts)`, versions centralized in the root `gradle.properties`, dependencies analyzed via an init script.
 - **Maven** (`@versu/plugin-maven`) - modules and parent/child relationships from `pom.xml` files.
+- **Python** (`@versu/plugin-python`) - workspace members from `[tool.uv.workspace]` in the root `pyproject.toml`. Dependencies between members build the cascade graph.
 - **Manual** - you declare modules and their relationships in `.versu/project-information.json` (see [Custom Adapters](/guide/advanced/adapters#the-manual-adapter)).
 
 Whatever the adapter, module IDs use Gradle-style notation: `:` is the root, `:packages:core` is a nested module.

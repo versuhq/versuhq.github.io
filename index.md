@@ -31,7 +31,7 @@ features:
     
   - icon: 🔌
     title: Extensible Plugin Architecture
-    details: Support for Gradle, npm, Maven, and any ecosystem through our extensible plugin system.
+    details: Support for Gradle, npm, Maven, Python, and any ecosystem through our extensible plugin system.
     
   - icon: ⚡
     title: Multiple Interfaces
@@ -66,7 +66,7 @@ Versu automates the entire versioning lifecycle:
 - **Team consistency** - Everyone follows the same Conventional Commits standard
 - **Generated changelogs** - Beautiful, accurate changelogs generated per-module from commit history
 - **Pre-release support** - Seamlessly generate alpha, beta, rc, or custom pre-release versions
-- **Ecosystem agnostic** - Works with Gradle, npm, Maven, or any ecosystem through custom plugins
+- **Ecosystem agnostic** - Works with Gradle, npm, Maven, Python, or any ecosystem through custom plugins
 
 <!--</div>-->
 

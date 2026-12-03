@@ -170,6 +170,8 @@ The time has no leading zero, so 09:15 gives `915` and midnight gives `0` (`1.1.
 
 Timestamped identifiers are unique and sort chronologically, which makes them a good fit for continuous pre-release publishing (e.g., nightly or per-merge builds) where plain `alpha.0` counters would collide across runs.
 
+Python projects get these versions in [PEP 440](https://peps.python.org/pep-0440/) form, with the timestamp as the dev number: `1.1.0-dev.20260710.1430.0` is written as `1.1.0.dev202607101430`, and `1.1.0-alpha.20260710.1430.0` as `1.1.0a0.dev202607101430`. PEP 440 has no place for a `dev` counter, so a second tagged `dev` run in the same minute fails. See the [Python plugin](/tools/python-plugin#pep-440-versions).
+
 ::: warning
 `--timestamp-versions` has no effect unless `--prerelease-mode` is enabled.
 :::
@@ -207,7 +209,7 @@ On a repeated pre-release run, that's expected: the previous pre-release already
 
 ### `--append-snapshot` didn't add `-SNAPSHOT`
 
-The snapshot suffix is only applied when the resolved adapter supports snapshots (e.g., Gradle and Maven do; Node does not).
+The snapshot suffix is only applied when the resolved adapter supports snapshots (e.g., Gradle and Maven support snapshots, Node and Python don't).
 
 ## Next Steps
 

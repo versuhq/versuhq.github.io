@@ -9,6 +9,7 @@ Versu's build-system support is delivered through adapter plugins. The core engi
 | [@versu/plugin-gradle](/tools/gradle-plugin) | `gradle` | Gradle (Groovy & Kotlin DSL) | Gradle build/settings files in the repository root |
 | [@versu/plugin-maven](/tools/maven-plugin) | `maven` | Maven | `pom.xml` in the repository root |
 | [@versu/plugin-node](/tools/node-plugin) | `node` | Node.js (npm, yarn, pnpm workspaces) | `package.json` in the repository root |
+| [@versu/plugin-python](/tools/python-plugin) | `python` | Python (`pyproject.toml`, uv workspaces, Poetry, Hatch) | `pyproject.toml` in the repository root |
 
 In addition, core ships a built-in **manual adapter** that requires no plugin - you describe your project structure yourself in a `project-information.json` file. See [Custom Adapters](/guide/advanced/adapters#the-manual-adapter).
 
