@@ -233,7 +233,7 @@ type AdapterPluginContract = {
 
 ```typescript
 type AdapterMetadata = {
-  /** Unique identifier (e.g., 'gradle', 'maven', 'node'). */
+  /** Unique identifier (e.g., 'gradle', 'maven', 'node', 'python'). */
   readonly id: string;
 
   /** Features supported by this adapter. */

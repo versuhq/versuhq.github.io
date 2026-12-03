@@ -84,7 +84,7 @@ In the project you want to release with Versu, ask your agent: *"set up Versu re
    - release tooling already in place (semantic-release, changesets, release-please)
 2. **Asks** only what it can't infer:
    - release on demand (recommended) or on every push
-   - GitHub releases and publishing (npm, Maven, Gradle)
+   - GitHub releases and publishing (npm, PyPI, Maven, Gradle)
    - whether to build and test the bumped tree before tagging, with a [two-stage release](/guide/advanced/two-stage-release)
    - which commit types bump a version
    - snapshot builds for pull requests
@@ -95,7 +95,7 @@ In the project you want to release with Versu, ask your agent: *"set up Versu re
 4. **Hands off** the steps only you can do:
    - a release token
    - a bypass for a protected default branch
-   - npm trusted publishing or registry secrets
+   - npm or PyPI trusted publishing, or registry secrets
    - a first dry run
 
 ## What it won't do
@@ -109,7 +109,7 @@ The skill only writes files in your working tree. It never:
 ## Requirements
 
 - a GitHub repository using GitHub Actions
-- a project the official plugins support (Node, Maven, Gradle), or a [manual adapter](/guide/advanced/adapters#the-manual-adapter) setup
+- a project the official plugins support (Node, Python, Maven, Gradle), or a [manual adapter](/guide/advanced/adapters#the-manual-adapter) setup
 
 On other CI systems, the skill writes the Versu config file and shows how to run the [CLI](/tools/cli), but doesn't write pipelines.
 

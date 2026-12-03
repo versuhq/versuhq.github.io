@@ -162,6 +162,7 @@ export default withMermaid(
               { text: "Gradle Plugin", link: "/tools/gradle-plugin" },
               { text: "Maven Plugin", link: "/tools/maven-plugin" },
               { text: "Node Plugin", link: "/tools/node-plugin" },
+              { text: "Python Plugin", link: "/tools/python-plugin" },
             ],
           },
         ],

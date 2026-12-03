@@ -66,7 +66,8 @@ versuhq.github.io/
 │   ├── plugins.md
 │   ├── gradle-plugin.md
 │   ├── maven-plugin.md
-│   └── node-plugin.md
+│   ├── node-plugin.md
+│   └── python-plugin.md
 ├── api/
 │   ├── core.md
 │   ├── services.md
