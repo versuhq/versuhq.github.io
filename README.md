@@ -23,13 +23,13 @@ Versu is an intelligent versioning automation tool that eliminates manual versio
 
 ## Key Features
 
-✅ **Automatic Version Bumping** - Based on Conventional Commits
-✅ **Multi-Module Support** - Each module versioned independently  
-✅ **Dependency Cascade** - Automatic dependent versioning
-✅ **Changelog Generation** - Beautiful changelogs from commits
-✅ **Pre-release Support** - Alpha, beta, rc versions
-✅ **Multiple Interfaces** - Library, CLI, GitHub Action
-✅ **Extensible Architecture** - Custom adapters and plugins
+- ✅ **Automatic Version Bumping** - Based on Conventional Commits
+- ✅ **Multi-Module Support** - Each module versioned independently
+- ✅ **Dependency Cascade** - Automatic dependent versioning
+- ✅ **Changelog Generation** - Beautiful changelogs from commits
+- ✅ **Pre-release Support** - Alpha, beta, rc versions
+- ✅ **Multiple Interfaces** - Library, CLI, GitHub Action
+- ✅ **Extensible Architecture** - Custom adapters and plugins
 
 ## Getting Started
 
