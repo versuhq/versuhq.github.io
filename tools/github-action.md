@@ -33,6 +33,7 @@ Add to your GitHub Actions workflow:
 | `tag-version-prefix` | Prefix to add to tag versions (e.g., `v`). | No | (empty) |
 | `tag-prereleases` | Tag pre-release versions too (e.g., `v1.2.0-rc.1`). `-SNAPSHOT` versions are never tagged. See [Tagging Pre-releases](/guide/config/prerelease#tagging-pre-releases). | No | `false` |
 | `mode` | `full` does everything in one step. `prepare` writes versions, changelogs and release notes without any git operations; `finalize` then commits, pushes and tags. See [Two-Stage Release](/guide/advanced/two-stage-release). | No | `full` |
+| `working-directory` | Directory of the project to version, relative to the workspace. See [Project in a Subdirectory](#project-in-a-subdirectory). | No | `.` |
 | `state-file` | Release state file shared by `prepare` and `finalize`. | No | `.git/versu/release-state.json` |
 | `create-releases` | Create a GitHub release for each created tag (`full` and `finalize` modes). See [GitHub Releases and Publishing](#github-releases-and-publishing). | No | `false` |
 | `exclude-from-release` | Module names that get no GitHub release, separated by commas or newlines. Their tags are still created. | No | (empty) |
@@ -105,6 +106,21 @@ jobs:
       # publish to a package registry, see
       # GitHub Releases and Publishing below.
 ```
+
+### Project in a Subdirectory
+
+Versu versions the project at the root of the workspace. When the build lives in a subdirectory, such as a Gradle project in `api/` next to a frontend in `web/`, point `working-directory` at it:
+
+```yaml
+      - name: Run Versu
+        uses: versuhq/versu@v6
+        with:
+          working-directory: api
+```
+
+The path is relative to the workspace. Changelogs, release notes and a relative `state-file` are written under it, and only commits and uncommitted changes under it count towards the version and the release commit. A step's `env` can't do this by setting `GITHUB_WORKSPACE`, because the runner overrides it.
+
+Tags are the exception: they belong to the whole repository, and Versu takes the highest one that matches its tag name as the last release. When another project in the repository is versioned too, give each one its own `tag-version-prefix` (`api-v` and `web-v`, for example), so the projects don't read each other's tags as their last release.
 
 ### GitHub Releases and Publishing
 
