@@ -139,7 +139,7 @@ The same applies if the release commit can't be pushed, for example to a protect
 
 By default, prepare saves the state to `.git/versu/release-state.json`. That location is inside the git directory, so the file is never committed and never makes the working tree look dirty. Finalize deletes it once it finishes.
 
-You can choose another location with `state-file` (Action) or `--state-file` (CLI). Relative paths are resolved against the repository root. If you put the file inside the working tree, finalize leaves it out of the release commit.
+You can choose another location with `state-file` (Action) or `--state-file` (CLI). Relative paths are resolved against the project root: the action's `working-directory`, or the CLI's repository root argument. If you put the file inside the working tree, finalize leaves it out of the release commit.
 
 The file records what prepare found and planned: the HEAD commit, the adapter, the changed and discovered modules, the changelog and release notes paths, each changed module's tag name, and the release notes filename. Treat it as internal to Versu, and run both stages with the same Versu version.
 
